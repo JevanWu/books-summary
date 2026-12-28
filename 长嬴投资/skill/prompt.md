@@ -1,0 +1,2 @@
+- Example (English): Use bogle-return-forecast to run a fresh 3-5 year valuation forecast and build the interactive HTML dashboard.
+- Example (Chinese): 用 bogle-return-forecast 更新一下最新的美股和A股3-5年回报预测，并生成交互式HTML看板。

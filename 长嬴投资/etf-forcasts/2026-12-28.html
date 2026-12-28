@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>美股 &amp; A股核心指数 3–5 年预期回报透视 · 博格模型</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar for horizontal table on small screens */
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Toggle switch styling */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #4f46e5;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #4f46e5;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Header & Formula Banner -->
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5 mb-1.5">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+              长赢投资框架
+            </span>
+            <span class="text-xs text-slate-500 font-medium">数据截点：2026 年 12 月下旬</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            美股 &amp; A股核心指数 3–5 年预期回报透视
+          </h1>
+          <p class="mt-1 text-sm text-slate-500">
+            基于约翰·博格《长赢投资》总回报拆解模型 · 估值锚：近 10 年历史中位数（50% 分位）
+          </p>
+        </div>
+
+        <!-- Formula Visual Pill Bar -->
+        <div class="bg-slate-50 border border-slate-200/90 rounded-xl px-4 py-3 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+            博格核心回报拆解公式
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-700">
+            <span class="font-bold text-slate-900">预期年化总回报</span>
+            <span class="text-slate-400">≈</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+              ① 初始股息率
+            </span>
+            <span class="text-slate-400">+</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+              ② 年化 EPS 增长
+            </span>
+            <span class="text-slate-400">+</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 border border-teal-200/60">
+              ③ PE 回归年化贡献
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Interactive Control Bar -->
+  <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Left Group: Segmented Controls -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+          <!-- 1. EPS Scenario -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">盈利情景</span>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200/70" id="epsScenarioGroup">
+              <button type="button" data-value="conservative" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">保守</button>
+              <button type="button" data-value="neutral" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all bg-white text-indigo-700 shadow-sm">中性</button>
+              <button type="button" data-value="optimistic" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">乐观</button>
+            </div>
+          </div>
+
+          <!-- 2. Reversion Horizon -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">回归周期</span>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200/70" id="horizonGroup">
+              <button type="button" data-value="3" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">3年回归</button>
+              <button type="button" data-value="5" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all bg-white text-indigo-700 shadow-sm">5年回归</button>
+              <button type="button" data-value="avg" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">3–5年均值</button>
+            </div>
+          </div>
+
+          <!-- 3. Market Filter -->
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 whitespace-nowrap">市场</span>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200/70" id="marketGroup">
+              <button type="button" data-value="ALL" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all bg-white text-slate-900 shadow-sm">全部 (8)</button>
+              <button type="button" data-value="US" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">美股 (4)</button>
+              <button type="button" data-value="CN" class="px-2.5 py-1 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">A股 (4)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Group: Structural Adjustment & US Dividend Tax -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+          <!-- 4. Structural Adjustment Toggle -->
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none group" title="开启结构性修正：创业板指中枢下移至 33x；中证红利按低利率估值走平（PE 回归 0%）测算">
+            <div class="relative inline-block w-9 align-middle select-none">
+              <input type="checkbox" id="structuralToggle" class="sr-only peer" />
+              <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+            </div>
+            <span class="text-xs font-medium text-slate-700 group-hover:text-indigo-700 transition-colors">
+              结构性修正
+              <span class="hidden xl:inline text-[11px] text-slate-400 font-normal">(创业板33x / 红利走平)</span>
+            </span>
+          </label>
+
+          <!-- 5. US Dividend Tax -->
+          <div class="flex items-center gap-1.5 border-l border-slate-200 pl-3">
+            <label for="usTaxSelect" class="text-xs font-semibold text-slate-500 whitespace-nowrap">美股股息税</label>
+            <select id="usTaxSelect" class="text-xs font-medium bg-slate-100 border border-slate-200/80 text-slate-700 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 cursor-pointer">
+              <option value="0" selected>0% (税前)</option>
+              <option value="0.1">10% (协定税率)</option>
+              <option value="0.3">30% (非协定)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Section 1: Top KPI Summary Strip (4 Cards) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpiStrip">
+      <!-- Populated dynamically via JS -->
+    </section>
+
+    <!-- Section 2: Two Interactive Charts Side-by-Side -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Chart 1: Stacked Horizontal Bar Chart -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col">
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">预期年化总回报拆解</h2>
+            <p class="text-xs text-slate-500 mt-0.5">按预期总回报降序排列 · 清晰透视股息、盈利与估值回归贡献</p>
+          </div>
+          <span id="chart1Badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+            中性 · 5年回归
+          </span>
+        </div>
+        <div class="relative w-full h-[340px] sm:h-[360px]">
+          <canvas id="breakdownChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Valuation Percentile vs Expected Return Quadrant -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col">
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">估值水位 vs 预期回报象限图</h2>
+            <p class="text-xs text-slate-500 mt-0.5">横轴：近10年 PE 百分位 · 纵轴：预期年化总回报（左上方为高性价比击球区）</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-medium">
+            <span class="inline-flex items-center gap-1 text-indigo-700"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span>美股</span>
+            <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>A股</span>
+          </div>
+        </div>
+        <div class="relative w-full h-[340px] sm:h-[360px]">
+          <canvas id="quadrantChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Core Data Table (Sortable & Expandable) -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">核心指数估值与 3–5 年回报测算明细表</h2>
+          <p class="text-xs text-slate-500 mt-0.5">点击任意表头可排序；点击任意指数行可展开查看深度基本面与结构性点评</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>低估 (&lt;35%)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>适中 (35–65%)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>偏高 (&gt;65%)</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-left border-collapse min-w-[920px]">
+          <thead>
+            <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <th class="py-3 pl-5 pr-3 cursor-pointer hover:text-slate-900 select-none" data-sort="name">
+                指数名称 <span class="sort-icon text-slate-300">↕</span>
+              </th>
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="currentPE">
+                当前 PE-TTM <span class="sort-icon text-slate-300">↕</span>
+              </th>
+              <th class="py-3 px-3 cursor-pointer hover:text-slate-900 select-none min-w-[150px]" data-sort="percentile">
+                近10年 PE 百分位 <span class="sort-icon text-slate-300">↕</span>
+              </th>
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="targetPE">
+                锚定中位数 PE <span class="sort-icon text-slate-300">↕</span>
+              </th>
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="effDivYield">
+                ① 初始股息率 <span class="sort-icon text-slate-300">↕</span>
+              </th>
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="epsGrowth">
+                ② EPS 预期增长 <span class="sort-icon text-slate-300">↕</span>
+              </th>
+              <th class="py-3 px-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="peContribution">
+                ③ PE 回归贡献 <span class="sort-icon text-slate-300">↕</span>
+              </th>
+              <th class="py-3 pl-3 pr-5 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="totalReturn">
+                预期年化总回报 <span class="sort-icon text-indigo-600">↓</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: 5 Key Structural Insights -->
+    <section>
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">公式之外：5 大关键结构性修正洞察</h2>
+          <p class="text-xs text-slate-500 mt-0.5">避免机械套用静态公式，结合 2026 年底真实基本面与市场结构进行交叉验证</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Insight 1 -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center gap-2.5 mb-2.5">
+            <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center border border-indigo-200/60">01</span>
+            <h3 class="text-sm font-bold text-slate-900">美股科技“盈利周期高位”风险</h3>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-600">
+            纳指 100 当前 PE-TTM（26.62x）表面低于近 10 年中位数，主因过去一年科技巨头盈利暴增（+45.3%）拉大分母。但看平滑 10 年盈利周期的席勒 <strong>CAPE</strong>，标普 500 达 <strong>38.46x</strong>（百年 97.9% 分位）、纳指 100 达 <strong>50.90x</strong>（86% 分位）。一旦利润率从历史巅峰回落，EPS 增速易落向保守区间。
+          </p>
+        </div>
+
+        <!-- Insight 2 -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center gap-2.5 mb-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs flex items-center justify-center border border-emerald-200/60">02</span>
+            <h3 class="text-sm font-bold text-slate-900">创业板指估值中枢下移修正</h3>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-600">
+            创业板指处于近 10 年 <strong>3.8%</strong> 极低分位且 ROE 维持 14.34%，赔率突出。但成分股已从早期小盘高增长演变为大体量电池、光模块与高端制造龙头，过去 41x 中枢可能系统性下移。开启顶部“结构性修正”按 <strong>33x</strong> 锚定测算，中性年化回报仍达 <strong>15.3%–18.7%</strong>，更务实且仍居前列。
+          </p>
+        </div>
+
+        <!-- Insight 3 -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center gap-2.5 mb-2.5">
+            <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-700 font-bold text-xs flex items-center justify-center border border-rose-200/60">03</span>
+            <h3 class="text-sm font-bold text-slate-900">中证红利的低利率新常态与拥挤度</h3>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-600">
+            2026 年下半年走强将其推至近 10 年 <strong>87.3%</strong> 分位，机械均值回归下几乎无正收益。但红利资产核心锚是“股息率与 10 年期国债利差”：若国内无风险利率长期低位，估值可能走平而不回落（修正情景下回报约 <strong>7.2%</strong>），只是当前筹码偏拥挤、安全边际收窄。
+          </p>
+        </div>
+
+        <!-- Insight 4 -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center gap-2.5 mb-2.5">
+            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs flex items-center justify-center border border-amber-200/60">04</span>
+            <h3 class="text-sm font-bold text-slate-900">SCHD 年度调仓重置 &amp; 股息税损耗</h3>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-600">
+            SCHD 2026 年大涨约 32% 后股息率压缩至 3.03%，但每年 3 月指数调仓自带“高抛低吸”重置效应，且 ROE 高达 33.74%，内生复利引擎（股息+盈利 ~9.5%）强于中证红利（~7.2%）。实操中可在顶部切换 <strong>10%/30% 美股股息税</strong> 观察税后真实损耗。
+          </p>
+        </div>
+
+        <!-- Insight 5 -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-shadow md:col-span-2 lg:col-span-2">
+          <div class="flex items-center gap-2.5 mb-2.5">
+            <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center border border-slate-200">05</span>
+            <h3 class="text-sm font-bold text-slate-900">沪深 300 与道琼斯工业的组合“压舱石”定位</h3>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-600">
+            <strong>沪深 300</strong> 当前 PE（13.10x）精准卡在近 10 年 50% 中枢（12.99x），无估值泡沫也无深度折价，未来 3–5 年回报几乎 100% 取决于约 2.83% 股息 + 实体经济盈利增速，是 A 股配置的中性基准；<strong>道琼斯工业</strong> 在美股四大指数中估值水位偏低（~33%）且盈利结构均衡，若未来发生从高估值 AI 科技向价值蓝筹轮动，其风险收益比明显优于标普 500。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Data Sources & Methodology Footer -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <button type="button" id="sourcesToggleBtn" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50/80 transition-colors">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">权威数据源与统计口径清单（截至 2026 年 12 月中下旬）</h2>
+          <p class="text-xs text-slate-500 mt-0.5">涵盖 GuruFocus、FactSet、Siblis Research、Schwab、Morningstar、理杏仁、雪球基金等主流权威数据库</p>
+        </div>
+        <span id="sourcesChevron" class="text-slate-400 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100">展开详情 ▾</span>
+      </button>
+
+      <div id="sourcesContent" class="hidden border-t border-slate-200/80 px-5 py-4">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse text-xs min-w-[700px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 font-semibold">
+                <th class="py-2 pr-4">市场</th>
+                <th class="py-2 pr-4">权威数据源</th>
+                <th class="py-2 pr-4">涵盖指标与截点</th>
+                <th class="py-2">统计口径说明</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-600">
+              <tr>
+                <td class="py-2.5 pr-4 font-medium text-indigo-700">美股</td>
+                <td class="py-2.5 pr-4 font-semibold text-slate-800">GuruFocus</td>
+                <td class="py-2.5 pr-4">标普 500、纳指 100、道指 30、SCHD 的 PE-TTM、近10年中位数及 EPS 增速（2026-12-24）</td>
+                <td class="py-2.5">基于 GAAP 滚动净利润计算，保证美股横向估值口径统一</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-medium text-indigo-700">美股</td>
+                <td class="py-2.5 pr-4 font-semibold text-slate-800">FactSet Earnings Insight</td>
+                <td class="py-2.5 pr-4">标普 500 经营性 PE、5/10年均值、科技板块净利率及 2027 年 EPS 一致预期（2026-12-18）</td>
+                <td class="py-2.5">华尔街机构权威盈利一致预期报告</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-medium text-indigo-700">美股</td>
+                <td class="py-2.5 pr-4 font-semibold text-slate-800">Robert Shiller / Siblis Research</td>
+                <td class="py-2.5 pr-4">标普 500 &amp; 纳指 100 周期调整市盈率（CAPE）历史分位及历史年度 PE 序列（2026-11/12）</td>
+                <td class="py-2.5">用于交叉验证美股盈利周期高位风险</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-medium text-indigo-700">美股</td>
+                <td class="py-2.5 pr-4 font-semibold text-slate-800">Schwab / StockAnalysis / Morningstar</td>
+                <td class="py-2.5 pr-4">SCHD 官方 ROE（33.74%）、换手率（36.94%）、2026 分红（$1.0557）及长期盈利预期（2026-12）</td>
+                <td class="py-2.5">ETF 发行人一手数据与晨星一致预期交叉验证</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-medium text-indigo-700">美股</td>
+                <td class="py-2.5 pr-4 font-semibold text-slate-800">Slickcharts / Macrotrends</td>
+                <td class="py-2.5 pr-4">标普 500、纳指 100、道指滚动股息率（2026-12-15 至 12-27）</td>
+                <td class="py-2.5">按成分股权重实时加权计算</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-medium text-rose-700">A股</td>
+                <td class="py-2.5 pr-4 font-semibold text-slate-800">理杏仁 (Lixinger) &amp; 雪球基金</td>
+                <td class="py-2.5 pr-4">沪深 300、中证 500、创业板指、中证红利 PE-TTM、近10年分位、ROE 与股息率（2026-12-24/25）</td>
+                <td class="py-2.5">国内主流专业指数估值终端，采用总市值加权口径</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-medium text-rose-700">A股</td>
+                <td class="py-2.5 pr-4 font-semibold text-slate-800">中泰 / 方正证券金工研报 &amp; 东方财富</td>
+                <td class="py-2.5 pr-4">2026 年 12 月下旬 A 股核心指数估值分位及长期盈利增速历史拆解</td>
+                <td class="py-2.5">机构卖方量化团队交叉核验</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Disclaimer -->
+    <footer class="pb-8 pt-2 text-center text-xs text-slate-400">
+      免责声明：本看板基于约翰·博格总回报拆解公式与公开历史数据进行量化测算，仅作投资框架研究与教育参考，不构成任何具体证券买卖建议。市场有风险，投资需谨慎。
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. Core Dataset (As of Late December 2026)
+    // =========================================================================
+    const INDICES_DATA = [
+      {
+        id: 'sp500',
+        name: '标普 500',
+        code: 'S&P 500',
+        market: 'US',
+        role: '宽基核心',
+        currentPE: 25.15,
+        medianPE: 23.5,
+        adjustedMedianPE: 23.5,
+        percentile: 65,
+        divYield: 1.10,
+        eps: { conservative: 5.5, neutral: 8.5, optimistic: 11.5 },
+        cape: '38.46x (97.9% 百年分位)',
+        note: '长期盈利韧性强，但当前 PE 高于近 10 年中枢；席勒 CAPE 达 38.46x 且科技板块净利率处历史高位，需警惕未来 3–5 年利润率均值回归带来的盈利增速下修风险。'
+      },
+      {
+        id: 'ndx100',
+        name: '纳斯达克 100',
+        code: 'Nasdaq 100',
+        market: 'US',
+        role: '科技成长',
+        currentPE: 26.62,
+        medianPE: 28.4,
+        adjustedMedianPE: 28.4,
+        percentile: 45,
+        divYield: 0.65,
+        eps: { conservative: 8.0, neutral: 12.0, optimistic: 15.5 },
+        cape: '50.90x (86% 分位)',
+        note: '表面 PE-TTM 低于近 10 年中位数，主因过去一年科技巨头盈利暴增（+45.3%）拉大分母；若看周期调整 CAPE（50.90x）仍处高位，盈利高基数下波动率与回撤风险不可忽视。'
+      },
+      {
+        id: 'djia',
+        name: '道琼斯工业',
+        code: 'DJIA',
+        market: 'US',
+        role: '价值蓝筹',
+        currentPE: 19.86,
+        medianPE: 22.55,
+        adjustedMedianPE: 22.55,
+        percentile: 33,
+        divYield: 1.55,
+        eps: { conservative: 4.5, neutral: 7.0, optimistic: 9.5 },
+        cape: 'N/A',
+        note: '美股四大指数中估值水位偏低（~33%）且盈利结构均衡；若市场发生从高估值 AI 科技向传统价值蓝筹轮动，未来 3–5 年风险收益比优于标普 500。'
+      },
+      {
+        id: 'schd',
+        name: 'SCHD',
+        code: '道琼斯美国股息100',
+        market: 'US',
+        role: '美股红利',
+        currentPE: 18.11,
+        medianPE: 16.78,
+        adjustedMedianPE: 16.78,
+        percentile: 72,
+        divYield: 3.03,
+        eps: { conservative: 4.0, neutral: 6.5, optimistic: 9.0 },
+        cape: 'ROE 33.74% · 换手率 ~37%',
+        note: '2026 年大涨约 32% 后股息率压缩至 3.03%、PE 升至中枢上方，短期性价比回落。但每年 3 月指数调仓自带“高抛低吸”估值重置效应，且内生盈利与股息复利能力明显强于纯高息红利。实操需留意美股股息预扣税损耗。'
+      },
+      {
+        id: 'csi300',
+        name: '沪深 300',
+        code: 'CSI 300',
+        market: 'CN',
+        role: '宽基核心',
+        currentPE: 13.10,
+        medianPE: 12.99,
+        adjustedMedianPE: 12.99,
+        percentile: 52.1,
+        divYield: 2.83,
+        eps: { conservative: 3.0, neutral: 5.5, optimistic: 8.0 },
+        cape: '正处 50% 中位数',
+        note: '当前估值几乎精准卡在近 10 年 50% 中枢（13.10x vs 12.99x），无明显泡沫也无深度折价，未来 3–5 年回报几乎完全取决于约 2.8% 股息 + 实体经济盈利增速，适合作为压舱石基准。'
+      },
+      {
+        id: 'csi500',
+        name: '中证 500',
+        code: 'CSI 500',
+        market: 'CN',
+        role: '中盘均衡',
+        currentPE: 25.22,
+        medianPE: 26.5,
+        adjustedMedianPE: 26.5,
+        percentile: 45.1,
+        divYield: 1.86,
+        eps: { conservative: 3.5, neutral: 7.0, optimistic: 10.5 },
+        cape: '中低估值区间',
+        note: '估值处于近 10 年 45% 中偏低分位，兼具一定估值修复顺风与中盘制造/科技成长弹性，整体赔率与胜率较为均衡。'
+      },
+      {
+        id: 'chinext',
+        name: '创业板指',
+        code: 'ChiNext',
+        market: 'CN',
+        role: '成长龙头',
+        currentPE: 25.97,
+        medianPE: 41.0,
+        adjustedMedianPE: 33.0,
+        percentile: 3.8,
+        divYield: 1.37,
+        eps: { conservative: 5.0, neutral: 9.0, optimistic: 13.0 },
+        cape: 'ROE 14.34% · 极低分位',
+        note: '处于历史极低分位（3.8%）且 ROE 维持 14.34%，赔率突出。因成分股已演变为大体量电池/光模块/高端制造龙头，过去 41x 中枢可能下移；即便按 33x 修正中枢测算，中性预期年化回报仍达 15.3%–18.7%。'
+      },
+      {
+        id: 'csidiv',
+        name: '中证红利',
+        code: 'CSI Dividend',
+        market: 'CN',
+        role: 'A股红利',
+        currentPE: 9.19,
+        medianPE: 7.5,
+        adjustedMedianPE: 9.19,
+        percentile: 87.3,
+        divYield: 4.19,
+        eps: { conservative: 1.0, neutral: 3.0, optimistic: 5.0 },
+        cape: '10年期国债利差锚',
+        note: '2026 年下半年走强将其推至近 10 年 87.3% 分位，按机械均值回归测算收益极低。但若国内无风险利率长期维持低位，红利估值中枢可能永久抬升而不回落（估值走平情景下预期回报约 7.2%），不过当前筹码偏拥挤、安全边际收窄。'
+      }
+    ];
+
+    // =========================================================================
+    // 2. Application State
+    // =========================================================================
+    const state = {
+      epsScenario: 'neutral',      // 'conservative' | 'neutral' | 'optimistic'
+      horizon: '5',                // '3' | '5' | 'avg'
+      market: 'ALL',               // 'ALL' | 'US' | 'CN'
+      structuralAdj: false,        // boolean
+      usTaxRate: 0,                // 0 | 0.1 | 0.3
+      sortKey: 'totalReturn',
+      sortDir: 'desc',
+      expandedRowId: null
+    };
+
+    let breakdownChartInstance = null;
+    let quadrantChartInstance = null;
+
+    // =========================================================================
+    // 3. Calculation Engine
+    // =========================================================================
+    function calcAnnualizedReversion(currentPE, targetPE, years) {
+      return (Math.pow(targetPE / currentPE, 1 / years) - 1) * 100;
+    }
+
+    function computeRow(item) {
+      const targetPE = state.structuralAdj ? item.adjustedMedianPE : item.medianPE;
+      const isAdjusted = state.structuralAdj && (item.adjustedMedianPE !== item.medianPE);
+
+      // Effective dividend yield after US withholding tax (if US market)
+      const effDivYield = item.market === 'US'
+        ? item.divYield * (1 - state.usTaxRate)
+        : item.divYield;
+
+      const epsGrowth = item.eps[state.epsScenario];
+
+      const rev3 = calcAnnualizedReversion(item.currentPE, targetPE, 3);
+      const rev5 = calcAnnualizedReversion(item.currentPE, targetPE, 5);
+
+      let peContribution;
+      if (state.horizon === '3') {
+        peContribution = rev3;
+      } else if (state.horizon === '5') {
+        peContribution = rev5;
+      } else {
+        peContribution = (rev3 + rev5) / 2;
+      }
+
+      const totalReturn = effDivYield + epsGrowth + peContribution;
+      const ret3 = effDivYield + epsGrowth + rev3;
+      const ret5 = effDivYield + epsGrowth + rev5;
+      const rangeMin = Math.min(ret3, ret5);
+      const rangeMax = Math.max(ret3, ret5);
+
+      return {
+        ...item,
+        targetPE,
+        isAdjusted,
+        effDivYield,
+        epsGrowth,
+        peContribution,
+        totalReturn,
+        rangeMin,
+        rangeMax
+      };
+    }
+
+    function getFilteredAndComputedData() {
+      return INDICES_DATA
+        .filter(item => state.market === 'ALL' || item.market === state.market)
+        .map(computeRow);
+    }
+
+    // =========================================================================
+    // 4. Formatting Helpers
+    // =========================================================================
+    function fmtPct(val, showPlus = false) {
+      const sign = showPlus && val > 0 ? '+' : '';
+      return `${sign}${val.toFixed(1)}%`;
+    }
+
+    function fmtPct2(val, showPlus = false) {
+      const sign = showPlus && val > 0 ? '+' : '';
+      return `${sign}${val.toFixed(2)}%`;
+    }
+
+    function getValuationBadge(percentile) {
+      if (percentile < 35) {
+        return { label: '低估', barColor: 'bg-emerald-500', textColor: 'text-emerald-700', bgBadge: 'bg-emerald-50 border-emerald-200/70' };
+      } else if (percentile <= 65) {
+        return { label: '适中', barColor: 'bg-amber-500', textColor: 'text-amber-700', bgBadge: 'bg-amber-50 border-amber-200/70' };
+      } else {
+        return { label: '偏高', barColor: 'bg-rose-500', textColor: 'text-rose-700', bgBadge: 'bg-rose-50 border-rose-200/70' };
+      }
+    }
+
+    function getScenarioLabel() {
+      const map = { conservative: '保守', neutral: '中性', optimistic: '乐观' };
+      return map[state.epsScenario];
+    }
+
+    function getHorizonLabel() {
+      const map = { '3': '3年回归', '5': '5年回归', 'avg': '3–5年均值' };
+      return map[state.horizon];
+    }
+
+    // =========================================================================
+    // 5. Render KPI Strip
+    // =========================================================================
+    function renderKPIs(rows) {
+      const container = document.getElementById('kpiStrip');
+      if (!rows.length) return;
+
+      const bestReturn = [...rows].sort((a, b) => b.totalReturn - a.totalReturn)[0];
+      const safestVal = [...rows].sort((a, b) => a.percentile - b.percentile)[0];
+      const highestDiv = [...rows].sort((a, b) => b.effDivYield - a.effDivYield)[0];
+      const avgReturn = rows.reduce((sum, r) => sum + r.totalReturn, 0) / rows.length;
+
+      const marketScopeText = state.market === 'ALL' ? '8大指数' : (state.market === 'US' ? '美股4大指数' : 'A股4大指数');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">最高预期年化回报</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${bestReturn.market === 'US' ? 'bg-indigo-50 text-indigo-700' : 'bg-rose-50 text-rose-700'}">
+              ${bestReturn.market === 'US' ? '美股' : 'A股'}
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <span class="text-lg font-bold text-slate-900 truncate">${bestReturn.name}</span>
+            <span class="text-2xl font-bold tabular-nums text-emerald-600">${fmtPct(bestReturn.totalReturn, true)}</span>
+          </div>
+          <div class="mt-1 text-[11px] text-slate-400 tabular-nums">
+            3–5年区间：${fmtPct(bestReturn.rangeMin)} ～ ${fmtPct(bestReturn.rangeMax)}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">估值安全边际最高</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+              最低分位
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <span class="text-lg font-bold text-slate-900 truncate">${safestVal.name}</span>
+            <span class="text-2xl font-bold tabular-nums text-emerald-600">${safestVal.percentile.toFixed(1)}%</span>
+          </div>
+          <div class="mt-1 text-[11px] text-slate-400 tabular-nums">
+            当前 PE ${safestVal.currentPE.toFixed(2)}x vs 中枢 ${safestVal.targetPE.toFixed(1)}x
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">最高初始股息率</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">
+              ${state.usTaxRate > 0 ? '含税口径' : '税前口径'}
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <span class="text-lg font-bold text-slate-900 truncate">${highestDiv.name}</span>
+            <span class="text-2xl font-bold tabular-nums text-indigo-600">${fmtPct2(highestDiv.effDivYield)}</span>
+          </div>
+          <div class="mt-1 text-[11px] text-slate-400 tabular-nums">
+            定位：${highestDiv.role} · PE ${highestDiv.currentPE.toFixed(2)}x
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">${marketScopeText}等权平均回报</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700">
+              ${getScenarioLabel()}
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <span class="text-lg font-bold text-slate-900">组合基准</span>
+            <span class="text-2xl font-bold tabular-nums text-slate-900">${fmtPct(avgReturn, true)}</span>
+          </div>
+          <div class="mt-1 text-[11px] text-slate-400">
+            ${getHorizonLabel()}${state.structuralAdj ? ' · 已开启结构修正' : ' · 原始10年中枢'}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. Render Chart 1: Stacked Horizontal Bar Chart
+    // =========================================================================
+    function renderBreakdownChart(rows) {
+      document.getElementById('chart1Badge').textContent = `${getScenarioLabel()} · ${getHorizonLabel()}`;
+
+      const sorted = [...rows].sort((a, b) => b.totalReturn - a.totalReturn);
+      const labels = sorted.map(r => r.name);
+      const divData = sorted.map(r => Number(r.effDivYield.toFixed(2)));
+      const epsData = sorted.map(r => Number(r.epsGrowth.toFixed(2)));
+      const pePosData = sorted.map(r => r.peContribution > 0 ? Number(r.peContribution.toFixed(2)) : 0);
+      const peNegData = sorted.map(r => r.peContribution < 0 ? Number(r.peContribution.toFixed(2)) : 0);
+
+      const ctx = document.getElementById('breakdownChart').getContext('2d');
+
+      if (breakdownChartInstance) {
+        breakdownChartInstance.destroy();
+      }
+
+      // Custom plugin to draw total return label at the right end of each bar
+      const totalLabelPlugin = {
+        id: 'totalLabelPlugin',
+        afterDatasetsDraw(chart) {
+          const { ctx: c, scales: { x, y } } = chart;
+          c.save();
+          c.font = '600 11px Inter, sans-serif';
+          c.textBaseline = 'middle';
+
+          sorted.forEach((row, idx) => {
+            const posEnd = Math.max(0, row.effDivYield + row.epsGrowth + Math.max(0, row.peContribution));
+            const xPos = x.getPixelForValue(posEnd) + 6;
+            const yPos = y.getPixelForValue(idx);
+            c.fillStyle = row.totalReturn >= 0 ? '#0f172a' : '#e11d48';
+            c.fillText(`${row.totalReturn >= 0 ? '+' : ''}${row.totalReturn.toFixed(1)}%`, xPos, yPos);
+          });
+          c.restore();
+        }
+      };
+
+      breakdownChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '① 初始股息率',
+              data: divData,
+              backgroundColor: '#10b981',
+              borderRadius: 3,
+              barPercentage: 0.65
+            },
+            {
+              label: '② EPS 增长',
+              data: epsData,
+              backgroundColor: '#6366f1',
+              borderRadius: 3,
+              barPercentage: 0.65
+            },
+            {
+              label: '③ PE 回归 (正向)',
+              data: pePosData,
+              backgroundColor: '#14b8a6',
+              borderRadius: 3,
+              barPercentage: 0.65
+            },
+            {
+              label: '③ PE 回归 (负向)',
+              data: peNegData,
+              backgroundColor: '#f43f5e',
+              borderRadius: 3,
+              barPercentage: 0.65
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: { right: 44 }
+          },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                boxWidth: 10,
+                boxHeight: 10,
+                usePointStyle: true,
+                pointStyle: 'rectRounded',
+                font: { size: 11, family: 'Inter, sans-serif' },
+                color: '#475569',
+                padding: 12
+              }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleFont: { size: 12, weight: 'bold' },
+              bodyFont: { size: 11 },
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                afterBody(items) {
+                  const idx = items[0].dataIndex;
+                  const row = sorted[idx];
+                  return `\n预期年化总回报：${row.totalReturn >= 0 ? '+' : ''}${row.totalReturn.toFixed(1)}%`;
+                },
+                label(ctx) {
+                  if (ctx.raw === 0) return null;
+                  const val = ctx.raw;
+                  return `${ctx.dataset.label}: ${val > 0 ? '+' : ''}${val.toFixed(2)}%`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { size: 11 },
+                color: '#64748b',
+                callback: v => `${v}%`
+              }
+            },
+            y: {
+              stacked: true,
+              grid: { display: false },
+              ticks: {
+                font: { size: 12, weight: '600' },
+                color: '#1e293b'
+              }
+            }
+          }
+        },
+        plugins: [totalLabelPlugin]
+      });
+    }
+
+    // =========================================================================
+    // 7. Render Chart 2: Valuation Percentile vs Expected Return Quadrant
+    // =========================================================================
+    function renderQuadrantChart(rows) {
+      const ctx = document.getElementById('quadrantChart').getContext('2d');
+
+      if (quadrantChartInstance) {
+        quadrantChartInstance.destroy();
+      }
+
+      const usPoints = rows.filter(r => r.market === 'US').map(r => ({ x: r.percentile, y: Number(r.totalReturn.toFixed(2)), raw: r }));
+      const cnPoints = rows.filter(r => r.market === 'CN').map(r => ({ x: r.percentile, y: Number(r.totalReturn.toFixed(2)), raw: r }));
+
+      const maxY = Math.max(18, Math.ceil((Math.max(...rows.map(r => r.totalReturn)) + 4) / 2) * 2);
+      const minY = Math.min(0, Math.floor((Math.min(...rows.map(r => r.totalReturn)) - 2) / 2) * 2);
+
+      // Custom plugin: Shaded sweet-spot zone + 50% vertical dashed line + point labels
+      const quadrantDecorPlugin = {
+        id: 'quadrantDecorPlugin',
+        beforeDatasetsDraw(chart) {
+          const { ctx: c, chartArea: { left, right, top, bottom }, scales: { x, y } } = chart;
+          const x50 = x.getPixelForValue(50);
+          const y10 = y.getPixelForValue(10);
+
+          c.save();
+          // Shaded top-left "高性价比击球区" (x: 0..50%, y: >= 10% or top half)
+          const sweetBottom = Math.min(bottom, Math.max(top, y10));
+          if (sweetBottom > top && x50 > left) {
+            c.fillStyle = 'rgba(16, 185, 129, 0.06)';
+            c.fillRect(left, top, x50 - left, sweetBottom - top);
+
+            c.fillStyle = 'rgba(5, 150, 105, 0.65)';
+            c.font = '600 11px Inter, sans-serif';
+            c.fillText('高性价比击球区 (低估 + 高回报)', left + 8, top + 16);
+          }
+
+          // Vertical dashed line at 50% percentile
+          c.beginPath();
+          c.setLineDash([4, 4]);
+          c.strokeStyle = '#94a3b8';
+          c.lineWidth = 1;
+          c.moveTo(x50, top);
+          c.lineTo(x50, bottom);
+          c.stroke();
+
+          // Horizontal zero line if minY < 0
+          if (minY < 0) {
+            const y0 = y.getPixelForValue(0);
+            c.beginPath();
+            c.setLineDash([2, 2]);
+            c.strokeStyle = '#cbd5e1';
+            c.moveTo(left, y0);
+            c.lineTo(right, y0);
+            c.stroke();
+          }
+          c.restore();
+        },
+        afterDatasetsDraw(chart) {
+          const { ctx: c, chartArea: { right } } = chart;
+          c.save();
+          c.font = '600 11px Inter, sans-serif';
+          c.textBaseline = 'middle';
+
+          chart.data.datasets.forEach((ds, dsIdx) => {
+            const meta = chart.getDatasetMeta(dsIdx);
+            meta.data.forEach((pt, idx) => {
+              const item = ds.data[idx].raw;
+              const label = item.name;
+              const textWidth = c.measureText(label).width;
+              let tx = pt.x + 9;
+              let ty = pt.y - 1;
+
+              // Prevent clipping on the right edge
+              if (tx + textWidth > right - 4) {
+                tx = pt.x - textWidth - 9;
+              }
+              c.fillStyle = '#334155';
+              c.fillText(label, tx, ty);
+            });
+          });
+          c.restore();
+        }
+      };
+
+      quadrantChartInstance = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: '美股',
+              data: usPoints,
+              backgroundColor: '#4f46e5',
+              borderColor: '#ffffff',
+              borderWidth: 2,
+              pointRadius: 7,
+              pointHoverRadius: 9
+            },
+            {
+              label: 'A股',
+              data: cnPoints,
+              backgroundColor: '#f43f5e',
+              borderColor: '#ffffff',
+              borderWidth: 2,
+              pointRadius: 7,
+              pointHoverRadius: 9
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                title(items) {
+                  const r = items[0].raw.raw;
+                  return `${r.name} (${r.code})`;
+                },
+                label(item) {
+                  const r = item.raw.raw;
+                  return [
+                    `近10年 PE 百分位：${r.percentile.toFixed(1)}%`,
+                    `预期年化总回报：${r.totalReturn >= 0 ? '+' : ''}${r.totalReturn.toFixed(1)}%`,
+                    `当前 PE：${r.currentPE.toFixed(2)}x → 锚定 ${r.targetPE.toFixed(2)}x`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              min: 0,
+              max: 100,
+              title: {
+                display: true,
+                text: '近 10 年 PE 百分位 (%)',
+                font: { size: 11, weight: '600' },
+                color: '#64748b'
+              },
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                stepSize: 25,
+                font: { size: 11 },
+                color: '#64748b',
+                callback: v => `${v}%`
+              }
+            },
+            y: {
+              min: minY,
+              max: maxY,
+              title: {
+                display: true,
+                text: '预期年化总回报 (%)',
+                font: { size: 11, weight: '600' },
+                color: '#64748b'
+              },
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { size: 11 },
+                color: '#64748b',
+                callback: v => `${v}%`
+              }
+            }
+          }
+        },
+        plugins: [quadrantDecorPlugin]
+      });
+    }
+
+    // =========================================================================
+    // 8. Render Sortable & Expandable Data Table
+    // =========================================================================
+    function renderTable(rows) {
+      const tbody = document.getElementById('dataTableBody');
+
+      const sorted = [...rows].sort((a, b) => {
+        const valA = a[state.sortKey];
+        const valB = b[state.sortKey];
+        if (typeof valA === 'string') {
+          return state.sortDir === 'asc' ? valA.localeCompare(valB, 'zh-CN') : valB.localeCompare(valA, 'zh-CN');
+        }
+        return state.sortDir === 'asc' ? valA - valB : valB - valA;
+      });
+
+      // Update sort icons in header
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        const icon = th.querySelector('.sort-icon');
+        if (th.dataset.sort === state.sortKey) {
+          icon.textContent = state.sortDir === 'asc' ? '↑' : '↓';
+          icon.className = 'sort-icon text-indigo-600 font-bold';
+        } else {
+          icon.textContent = '↕';
+          icon.className = 'sort-icon text-slate-300';
+        }
+      });
+
+      tbody.innerHTML = sorted.map(row => {
+        const valStyle = getValuationBadge(row.percentile);
+        const isExpanded = state.expandedRowId === row.id;
+        const marketBadge = row.market === 'US'
+          ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/60">美股</span>'
+          : '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/60">A股</span>';
+
+        const peContribClass = row.peContribution > 0.05
+          ? 'text-teal-600 font-semibold'
+          : (row.peContribution < -0.05 ? 'text-rose-600 font-semibold' : 'text-slate-500');
+
+        const totalBadgeClass = row.totalReturn >= 10
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : (row.totalReturn >= 5 ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-rose-50 text-rose-700 border-rose-200');
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors cursor-pointer ${isExpanded ? 'bg-indigo-50/30' : ''}" data-row-id="${row.id}">
+            <td class="py-3.5 pl-5 pr-3">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400 text-xs transition-transform ${isExpanded ? 'rotate-90 text-indigo-600' : ''}">▸</span>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-900">${row.name}</span>
+                    ${marketBadge}
+                    <span class="text-[11px] text-slate-400 font-normal">${row.role}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${row.code}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-3 text-right tabular-nums font-semibold text-slate-800">
+              ${row.currentPE.toFixed(2)}x
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="tabular-nums font-semibold ${valStyle.textColor}">${row.percentile.toFixed(1)}%</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded border ${valStyle.bgBadge} ${valStyle.textColor}">${valStyle.label}</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${valStyle.barColor}" style="width: ${Math.min(100, Math.max(3, row.percentile))}%"></div>
+              </div>
+            </td>
+            <td class="py-3.5 px-3 text-right tabular-nums text-slate-700">
+              <span class="font-medium">${row.targetPE.toFixed(2)}x</span>
+              ${row.isAdjusted ? '<div class="text-[10px] text-indigo-600 font-semibold">已修正</div>' : ''}
+            </td>
+            <td class="py-3.5 px-3 text-right tabular-nums font-medium text-emerald-700">
+              ${fmtPct2(row.effDivYield)}
+            </td>
+            <td class="py-3.5 px-3 text-right tabular-nums font-medium text-indigo-700">
+              +${row.epsGrowth.toFixed(1)}%
+            </td>
+            <td class="py-3.5 px-3 text-right tabular-nums ${peContribClass}">
+              ${fmtPct(row.peContribution, true)}
+            </td>
+            <td class="py-3.5 pl-3 pr-5 text-right tabular-nums">
+              <div class="inline-flex flex-col items-end">
+                <span class="px-2.5 py-0.5 rounded-lg text-sm font-bold border ${totalBadgeClass}">
+                  ${fmtPct(row.totalReturn, true)}
+                </span>
+                <span class="text-[10px] text-slate-400 mt-0.5">
+                  3–5年: ${fmtPct(row.rangeMin)}～${fmtPct(row.rangeMax)}
+                </span>
+              </div>
+            </td>
+          </tr>
+          ${isExpanded ? `
+          <tr class="bg-slate-50/90 border-b border-slate-200/80">
+            <td colspan="8" class="px-6 py-4">
+              <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                <div class="flex-1">
+                  <div class="text-xs font-bold text-slate-800 mb-1 flex items-center gap-2">
+                    <span>深度点评与结构性提示</span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">交叉指标：${row.cape}</span>
+                  </div>
+                  <p class="text-xs leading-relaxed text-slate-600">${row.note}</p>
+                </div>
+                <div class="shrink-0 bg-white rounded-xl border border-slate-200/80 p-3 text-xs min-w-[230px]">
+                  <div class="text-[11px] font-semibold text-slate-400 mb-1.5">EPS 盈利增长情景假设</div>
+                  <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
+                    <div class="p-1.5 rounded-lg ${state.epsScenario === 'conservative' ? 'bg-indigo-50 text-indigo-700 font-bold' : 'bg-slate-50 text-slate-600'}">
+                      <div class="text-[10px] opacity-75">保守</div>
+                      <div>+${row.eps.conservative.toFixed(1)}%</div>
+                    </div>
+                    <div class="p-1.5 rounded-lg ${state.epsScenario === 'neutral' ? 'bg-indigo-50 text-indigo-700 font-bold' : 'bg-slate-50 text-slate-600'}">
+                      <div class="text-[10px] opacity-75">中性</div>
+                      <div>+${row.eps.neutral.toFixed(1)}%</div>
+                    </div>
+                    <div class="p-1.5 rounded-lg ${state.epsScenario === 'optimistic' ? 'bg-indigo-50 text-indigo-700 font-bold' : 'bg-slate-50 text-slate-600'}">
+                      <div class="text-[10px] opacity-75">乐观</div>
+                      <div>+${row.eps.optimistic.toFixed(1)}%</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+          ` : ''}
+        `;
+      }).join('');
+
+      // Attach row click listeners for expanding notes
+      tbody.querySelectorAll('tr[data-row-id]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const id = tr.dataset.rowId;
+          state.expandedRowId = state.expandedRowId === id ? null : id;
+          renderTable(rows);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. Master Render & Event Wiring
+    // =========================================================================
+    function renderAll() {
+      const rows = getFilteredAndComputedData();
+      renderKPIs(rows);
+      renderBreakdownChart(rows);
+      renderQuadrantChart(rows);
+      renderTable(rows);
+    }
+
+    function wireSegmentedControl(containerId, stateKey) {
+      const container = document.getElementById(containerId);
+      const buttons = container.querySelectorAll('button');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state[stateKey] = btn.dataset.value;
+          buttons.forEach(b => {
+            if (b === btn) {
+              b.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-all bg-white text-indigo-700 shadow-sm';
+            } else {
+              b.className = 'px-2.5 py-1 text-xs font-medium rounded-md transition-all text-slate-600 hover:text-slate-900';
+            }
+          });
+          renderAll();
+        });
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Segmented Controls
+      wireSegmentedControl('epsScenarioGroup', 'epsScenario');
+      wireSegmentedControl('horizonGroup', 'horizon');
+      wireSegmentedControl('marketGroup', 'market');
+
+      // Structural Adjustment Toggle
+      document.getElementById('structuralToggle').addEventListener('change', (e) => {
+        state.structuralAdj = e.target.checked;
+        renderAll();
+      });
+
+      // US Dividend Tax Select
+      document.getElementById('usTaxSelect').addEventListener('change', (e) => {
+        state.usTaxRate = parseFloat(e.target.value);
+        renderAll();
+      });
+
+      // Sortable Table Headers
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.sort;
+          if (state.sortKey === key) {
+            state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+          } else {
+            state.sortKey = key;
+            state.sortDir = key === 'name' ? 'asc' : 'desc';
+          }
+          renderTable(getFilteredAndComputedData());
+        });
+      });
+
+      // Collapsible Sources Footer
+      const sourcesBtn = document.getElementById('sourcesToggleBtn');
+      const sourcesContent = document.getElementById('sourcesContent');
+      const sourcesChevron = document.getElementById('sourcesChevron');
+      sourcesBtn.addEventListener('click', () => {
+        const isHidden = sourcesContent.classList.toggle('hidden');
+        sourcesChevron.textContent = isHidden ? '展开详情 ▾' : '收起详情 ▴';
+      });
+
+      // Initial Render
+      renderAll();
+    });
+  </script>
+</body>
+</html>
